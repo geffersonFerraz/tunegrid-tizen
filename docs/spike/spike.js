@@ -203,5 +203,5 @@
     xhr.onerror = function () { next('erro de rede/CORS'); };
     xhr.send();
   }
-  loadGrade([GRADE_URL, 'grade.json']);
+  loadGrade([GRADE_URL, '../grade.json']);
 })();

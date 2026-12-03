@@ -6,8 +6,11 @@ Um app empacotado roda em `file://`, não manda `Referer`, e o YouTube responde 
 Por isso o app é *hosted*: o `.wgt` só tem `config.xml` e ícone, e abre a página servida pelo
 GitHub Pages (`docs/`), que tem origem `https://` de verdade.
 
-- `docs/`: a página (GitHub Pages, branch `main`, pasta `/docs`). `grade.json` é uma cópia de
-  `https://tunegrid.app/grade.json`, que não manda CORS.
+- `docs/`: GitHub Pages (branch `main`, pasta `/docs`). Na raiz, cópia do site `tunegrid.app`
+  (`index.html`, `assets/`, `grade.json`, páginas legais, manifest e ícones), que é o que o app abre.
+  `grade.json` vem de `https://tunegrid.app/grade.json` (que não manda CORS) e precisa ser
+  atualizado à mão quando a grade mudar.
+- `docs/spike/`: a página de diagnóstico do spike (testes 1–7, log lateral).
 - `app/`: casca Tizen; `<content src>` aponta para o Pages.
 
 ```sh

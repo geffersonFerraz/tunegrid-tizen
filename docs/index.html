@@ -1,34 +1,377 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<title>TuneGrid Spike</title>
-<style>
-  html, body { margin: 0; width: 1920px; height: 1080px; background: #000; color: #eee;
-    font: 22px/1.35 sans-serif; overflow: hidden; }
-  #stage { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; background: #111; }
-  #stage iframe, #stage > div { width: 1280px; height: 720px; border: 0; }
-  #side { position: absolute; left: 1300px; top: 0; right: 0; bottom: 0; padding: 16px;
-    box-sizing: border-box; font-size: 18px; }
-  #help { position: absolute; left: 0; top: 730px; width: 1280px; padding: 10px 16px;
-    box-sizing: border-box; }
-  #help b { color: #6cf; }
-  #now { color: #fc6; margin-bottom: 10px; }
-  #log div { white-space: pre-wrap; word-break: break-all; border-bottom: 1px solid #222; padding: 2px 0; }
-  .ok { color: #7e7; } .err { color: #f77; } .warn { color: #fc6; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="description" content="Não sabe o que assistir? Só sintonizar. TV linear curada estilo EPG com 52 canais 24h, 100% familiar e livre de algoritmos infinitos." />
+  <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
+  <meta property="og:title" content="TuneGrid — Não sabe o que assistir? Só sintonizar." />
+  <meta property="og:description" content="TV linear curada 24h estilo EPG, 100% familiar e livre de algoritmos de recomendação infinita." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://tunegrid.app/" />
+  <meta property="og:image" content="https://tunegrid.app/assets/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TuneGrid — Não sabe o que assistir? Só sintonizar." />
+  <meta name="twitter:description" content="TV linear curada 24h estilo EPG, 100% familiar e livre de algoritmos de recomendação infinita." />
+  <meta name="twitter:image" content="https://tunegrid.app/assets/og-image.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="TuneGrid" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <!-- Opcional: cole seu token do Cloudflare Web Analytics (desativado automaticamente em ?modo=kids) -->
+  <meta name="cf-analytics-token" content="" />
+  <link rel="canonical" href="https://tunegrid.app/" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="preload" href="./grade.json" as="fetch" crossorigin="anonymous" />
+  <link rel="preconnect" href="https://www.youtube.com" />
+  <link rel="preconnect" href="https://i.ytimg.com" />
+  <link rel="dns-prefetch" href="https://www.youtube-nocookie.com" />
+  <title>TuneGrid — Não sabe o que assistir? Só sintonizar.</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230071e3'/%3E%3Cstop offset='100%25' stop-color='%235e5ce6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='14' y='18' width='36' height='24' rx='5' fill='none' stroke='%23fff' stroke-width='3'/%3E%3Cline x1='26' y1='18' x2='26' y2='42' stroke='%23fff' stroke-width='2' opacity='0.6'/%3E%3Cline x1='38' y1='18' x2='38' y2='42' stroke='%23fff' stroke-width='2' opacity='0.6'/%3E%3Cpath d='M16 30 Q23 23 32 30 T48 30' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Cline x1='24' y1='47' x2='40' y2='47' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script src="./assets/theme-init.js?v=1"></script>
+  <link rel="stylesheet" href="./assets/styles.css?v=10" />
 </head>
 <body>
-<div id="stage"></div>
-<div id="help">
-  <div id="now">Carregando grade…</div>
-  <b>1</b> YT IFrame API (youtube.com) &nbsp; <b>2</b> YT IFrame API (youtube-nocookie.com) &nbsp;
-  <b>3</b> iframe embed cru (sem API, mute) &nbsp; <b>4</b> próximo canal &nbsp; <b>5</b> mute/unmute &nbsp;
-  <b>6</b> API + origin/widget_referrer &nbsp; <b>7</b> iframe de https://tunegrid.app &nbsp;
-  <b>◀ ▶</b> canal &nbsp; <b>▲</b> teste 1 &nbsp; <b>▼</b> teste 2 &nbsp;
-  <b>OK</b> play/pause &nbsp; <b>Voltar</b> sair
-</div>
-<div id="side"><div id="log"></div></div>
-<script src="spike.js"></script>
-</body>
+  <a href="#epg-section" class="skip-link" id="skip-link">Pular para a grade de programação</a>
+
+  <header class="top-nav">
+    <div class="brand-group">
+      <a href="./" class="brand" id="brand-link" aria-label="TuneGrid — Página Inicial">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+            <rect x="10" y="14" width="44" height="30" rx="6" stroke="#fff" stroke-width="4" />
+            <line x1="25" y1="14" x2="25" y2="44" stroke="#fff" stroke-width="2.5" opacity="0.65" />
+            <line x1="39" y1="14" x2="39" y2="44" stroke="#fff" stroke-width="2.5" opacity="0.65" />
+            <path d="M13 29 Q22 20 32 29 T51 29" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+            <line x1="22" y1="51" x2="42" y2="51" stroke="#fff" stroke-width="4" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-title">TuneGrid</span>
+        <span class="beta-pill">Beta</span>
+      </a>
+      <span class="brand-tagline" id="brand-tagline">Não sabe o que assistir? Só sintonizar.</span>
+      <button id="kids-lock-pill" class="kids-lock-pill" type="button" aria-expanded="false" aria-controls="parental-gate">🔒 Modo Infantil</button>
+    </div>
+
+    <div class="header-prefs">
+      <button id="kids-entry-btn" class="kids-entry-btn" type="button"><svg class="icon" style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2"/><line x1="9" y1="10" x2="9.01" y2="10"/><line x1="15" y1="10" x2="15.01" y2="10"/></svg><span id="kids-entry-label">Modo Infantil</span></button>
+      <div class="lang-switch" id="lang-switch" role="group" aria-label="Idioma da interface">
+        <button id="lang-pt" type="button" class="active" aria-pressed="true" aria-label="Português">PT</button>
+        <button id="lang-en" type="button" aria-pressed="false" aria-label="English">EN</button>
+      </div>
+      <button class="icon-btn" id="theme-btn" type="button" title="Alternar tema claro ou escuro" aria-label="Alternar tema claro ou escuro"></button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="error-banner" class="error-banner" role="alert">
+      <span id="error-banner-text"></span>
+      <button id="retry-grade-btn" class="pill-btn retry-btn" type="button">Tentar novamente</button>
+    </div>
+
+    <!-- Portão Parental Inline (sem sobrepor o player do YouTube) -->
+    <section id="parental-gate" class="parental-gate" aria-labelledby="parental-title">
+      <div class="parental-gate-header">
+        <div>
+          <h2 class="parental-gate-title" id="parental-title">Área para Pais e Responsáveis</h2>
+          <p class="parental-gate-desc" id="parental-question">Resolva para sair do Modo Infantil:</p>
+        </div>
+        <button class="pill-btn" type="button" id="parental-copy-btn">Copiar link Infantil</button>
+      </div>
+      <form class="parental-gate-form">
+        <input id="parental-input" class="parental-input" type="number" inputmode="numeric" autocomplete="off" required aria-label="Resposta do portão parental" />
+        <button class="pill-btn" type="submit" id="parental-submit-btn">Sair do Modo Infantil</button>
+        <button class="pill-btn" type="button" id="parental-cancel-btn">Cancelar</button>
+        <span id="parental-error" class="parental-error" role="alert">Resposta incorreta. Tente novamente.</span>
+      </form>
+    </section>
+
+    <!-- Palco do Vídeo + Painel Lateral "No Ar Agora" -->
+    <section class="tv-frame" id="tv-frame" aria-label="Player de TV ao Vivo">
+      <div class="video-stage">
+        <div class="video-aspect">
+          <div id="yt-player" class="player-boot" role="status" aria-live="polite">
+            <span class="boot-spinner" aria-hidden="true"></span>
+            <span class="boot-label" id="boot-label">Sintonizando...</span>
+          </div>
+          <div id="off-air-screen" class="off-air-screen" role="status" aria-live="polite">
+            <strong id="off-air-title">Canal Fora do Ar</strong>
+            <span id="off-air-desc">Nenhum episódio programado para esta faixa de horário.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="tv-panel" aria-live="polite" aria-atomic="false">
+        <div class="panel-top">
+          <div class="panel-badges">
+            <button id="live-badge" class="live-badge" type="button" aria-label="Sincronizar com a transmissão ao vivo">
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="live-badge-text">AO VIVO</span>
+            </button>
+            <span id="ch-chip" class="ch-chip">CH —</span>
+            <button id="fav-ch-btn" class="share-btn" type="button" title="Favoritar canal" aria-label="Favoritar este canal" aria-pressed="false"></button>
+            <button id="share-ch-btn" class="share-btn" type="button" title="Compartilhar canal" aria-label="Compartilhar link deste canal">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+            </button>
+          </div>
+          <span id="sync-toast" class="sync-toast" role="status">Sincronizado</span>
+        </div>
+
+        <div class="panel-now">
+          <div class="now-channel-row">
+            <div id="now-channel-name" class="now-channel-name">TuneGrid</div>
+            <span id="ch-kids-badge" class="kids-badge" style="display: none;"></span>
+            <span id="ch-tea-badge" class="tea-badge" style="display: none;"></span>
+          </div>
+          <div id="now-program-title" class="now-program-title">Carregando programação...</div>
+          <div id="now-episode-title" class="now-episode-title"></div>
+          <div class="progress-wrap" id="progress-wrap">
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-meta">
+              <span id="progress-slot">--:-- – --:--</span>
+              <span id="progress-remaining"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-upnext" id="panel-upnext">
+          <span class="upnext-label" id="upnext-label">A seguir</span>
+          <span class="upnext-title" id="upnext-title">—</span>
+          <span class="upnext-time" id="upnext-time"></span>
+        </div>
+
+        <div class="panel-controls">
+          <div class="control-row">
+            <button id="mute-btn" class="pill-btn grow unmute-alert" type="button" aria-label="Ativar som do player" aria-pressed="true"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg> <span id="mute-label">Ativar Som</span></button>
+            <button id="cc-btn" class="pill-btn" type="button" aria-label="Ativar legendas" aria-pressed="false" title="Legendas (C)">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="5" width="20" height="14" rx="3" />
+                <path d="M10.2 10.2a2.2 2.2 0 1 0 0 3.6" />
+                <path d="M16.8 10.2a2.2 2.2 0 1 0 0 3.6" />
+              </svg>
+              <span id="cc-label">CC</span>
+            </button>
+            <button id="fs-btn" class="pill-btn" type="button" aria-label="Alternar tela cheia" aria-pressed="false">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9" />
+                <polyline points="9 21 3 21 3 15" />
+                <line x1="21" y1="3" x2="14" y2="10" />
+                <line x1="3" y1="21" x2="10" y2="14" />
+              </svg>
+              <span id="fs-label">Tela Cheia</span>
+            </button>
+          </div>
+
+          <div class="volume-row" id="volume-row">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            </svg>
+            <input id="volume-slider" class="volume-slider" type="range" min="0" max="100" step="5" value="100" aria-label="Volume do player" />
+            <span id="volume-pct" class="volume-pct">0%</span>
+          </div>
+
+          <div class="zap-group" id="zap-group" role="group" aria-label="Trocar de canal">
+            <button class="zap-btn" id="btn-prev-ch" type="button" aria-label="Canal Anterior">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+              <span id="prev-ch-label">CH −</span>
+            </button>
+            <span class="zap-divider" aria-hidden="true"></span>
+            <button class="zap-btn" id="btn-random-ch" type="button" title="Canal aleatório" aria-label="Sintonizar canal aleatório" style="flex:0 0 auto;padding:6px 12px;">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 3 21 3 21 8" />
+                <line x1="4" y1="20" x2="21" y2="3" />
+                <polyline points="21 16 21 21 16 21" />
+                <line x1="15" y1="15" x2="21" y2="21" />
+                <line x1="4" y1="4" x2="9" y2="9" />
+              </svg>
+            </button>
+            <span class="zap-divider" aria-hidden="true"></span>
+            <button class="zap-btn" id="btn-next-ch" type="button" aria-label="Próximo Canal">
+              <span id="next-ch-label">CH +</span>
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="panel-report-row">
+            <a id="report-ch-link" class="report-link" href="mailto:contact@tunegrid.app">
+              <svg class="icon" style="width:13px;height:13px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span id="report-ch-label">Reportar problema</span>
+            </a>
+            <span class="kbd-hint" id="kbd-hint" aria-hidden="true">M • C • F • L • R</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Guia EPG Horizontal -->
+    <section class="epg-card" id="epg-section" tabindex="-1" aria-label="Guia de Programação EPG">
+      <div class="epg-categories-bar" id="epg-categories-bar">
+        <div class="category-scroll" id="category-filters" role="group" aria-label="Filtrar por categoria"></div>
+      </div>
+
+      <div class="epg-toolbar">
+        <div class="epg-filters-wrap">
+          <div class="filter-group" id="lang-filters" role="group" aria-label="Filtrar por idioma do canal">
+            <button class="filter-pill active" type="button" data-lang-filter="all" aria-pressed="true" data-i18n="langAll">Todos</button>
+            <button class="filter-pill" type="button" data-lang-filter="pt" aria-pressed="false">PT</button>
+            <button class="filter-pill" type="button" data-lang-filter="en" aria-pressed="false">EN</button>
+          </div>
+
+          <button class="filter-pill fav-pill-btn" id="fav-filter-btn" type="button" aria-pressed="false">★ <span id="fav-filter-label">Favoritos</span></button>
+          <button class="filter-pill tea-pill-btn" id="tea-filter-btn" type="button" aria-pressed="false" title="Filtrar canais com selo TEA"><svg class="tea-filter-icon" viewBox="0 0 24 14" fill="none" aria-hidden="true"><path d="M6.5 2.5C4 2.5 2 4.5 2 7s2 4.5 4.5 4.5c2.2 0 3.7-1.7 5.5-4.5 1.8-2.8 3.3-4.5 5.5-4.5C20 2.5 22 4.5 22 7s-2 4.5-4.5 4.5c-2.2 0-3.7-1.7-5.5-4.5-1.8-2.8-3.3-4.5-5.5-4.5Z" stroke="url(#tg-tea-grad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="tea-filter-label">TEA</span></button>
+
+          <div class="day-switch" id="day-switch" role="group" aria-label="Dia da programação">
+            <button id="day-today" type="button" class="active" aria-pressed="true">Hoje</button>
+            <button id="day-sat" type="button" aria-pressed="false">Sáb</button>
+            <button id="day-sun" type="button" aria-pressed="false">Dom</button>
+          </div>
+        </div>
+
+        <div class="timeline-nav" id="timeline-nav" role="group" aria-label="Navegação na linha do tempo">
+          <button class="time-nav-btn" id="btn-scroll-back" type="button" aria-label="Voltar 30 minutos na grade">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+            <span>30m</span>
+          </button>
+          <button class="time-nav-btn now-btn" id="btn-scroll-now" type="button" aria-label="Ir para o horário atual">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span id="btn-now-label">Agora</span>
+          </button>
+          <button class="time-nav-btn" id="btn-scroll-fwd" type="button" aria-label="Avançar 30 minutos na grade">
+            <span>30m</span>
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="epg-skeleton" id="epg-skeleton" aria-busy="true" aria-label="Carregando grade de programação">
+        <div class="skel-header" aria-hidden="true">
+          <div class="skel-ch">
+            <span class="skel-bar skel-line-sm"></span>
+            <span class="skel-bar skel-line-xs"></span>
+          </div>
+          <div class="skel-track">
+            <span class="skel-bar skel-tick"></span>
+            <span class="skel-bar skel-tick"></span>
+            <span class="skel-bar skel-tick"></span>
+            <span class="skel-bar skel-tick"></span>
+            <span class="skel-bar skel-tick"></span>
+          </div>
+        </div>
+        <div class="skel-row" aria-hidden="true">
+          <div class="skel-ch"><span class="skel-bar skel-line-xs"></span><span class="skel-bar skel-line-lg"></span></div>
+          <div class="skel-track"><span class="skel-bar skel-block skel-w-md"></span><span class="skel-bar skel-block skel-w-lg"></span><span class="skel-bar skel-block skel-w-xl"></span></div>
+        </div>
+        <div class="skel-row" aria-hidden="true">
+          <div class="skel-ch"><span class="skel-bar skel-line-xs"></span><span class="skel-bar skel-line-md"></span></div>
+          <div class="skel-track"><span class="skel-bar skel-block skel-w-lg"></span><span class="skel-bar skel-block skel-w-sm"></span><span class="skel-bar skel-block skel-w-xl"></span></div>
+        </div>
+        <div class="skel-row" aria-hidden="true">
+          <div class="skel-ch"><span class="skel-bar skel-line-xs"></span><span class="skel-bar skel-line-lg"></span></div>
+          <div class="skel-track"><span class="skel-bar skel-block skel-w-sm"></span><span class="skel-bar skel-block skel-w-md"></span><span class="skel-bar skel-block skel-w-lg"></span><span class="skel-bar skel-block skel-w-xl"></span></div>
+        </div>
+        <div class="skel-row" aria-hidden="true">
+          <div class="skel-ch"><span class="skel-bar skel-line-xs"></span><span class="skel-bar skel-line-md"></span></div>
+          <div class="skel-track"><span class="skel-bar skel-block skel-w-md"></span><span class="skel-bar skel-block skel-w-md"></span><span class="skel-bar skel-block skel-w-xl"></span></div>
+        </div>
+        <div class="skel-row" aria-hidden="true">
+          <div class="skel-ch"><span class="skel-bar skel-line-xs"></span><span class="skel-bar skel-line-lg"></span></div>
+          <div class="skel-track"><span class="skel-bar skel-block skel-w-lg"></span><span class="skel-bar skel-block skel-w-md"></span><span class="skel-bar skel-block skel-w-xl"></span></div>
+        </div>
+        <div class="skel-row" aria-hidden="true">
+          <div class="skel-ch"><span class="skel-bar skel-line-xs"></span><span class="skel-bar skel-line-md"></span></div>
+          <div class="skel-track"><span class="skel-bar skel-block skel-w-sm"></span><span class="skel-bar skel-block skel-w-lg"></span><span class="skel-bar skel-block skel-w-xl"></span></div>
+        </div>
+      </div>
+
+      <div class="epg-grid-wrapper" id="epg-grid-wrapper" style="display: none;">
+        <div class="channels-col">
+          <div class="channels-header">
+            <span id="epg-col-header">Canais</span>
+            <span class="epg-clock" id="epg-clock" aria-label="Horário local">--:--</span>
+          </div>
+          <div id="channels-list"></div>
+        </div>
+        <div class="timeline-scroll" id="timeline-scroll">
+          <div class="timeline-inner" id="timeline-inner">
+            <div class="time-ruler" id="time-ruler"></div>
+            <div id="programs-rows"></div>
+            <div class="now-line" id="now-line" aria-hidden="true">
+              <span class="now-tag" id="now-tag">AGORA</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="epg-empty" id="epg-empty" role="status">Nenhum canal encontrado para os filtros selecionados.</div>
+    </section>
+
+    <!-- Vitrine Minimalista de Recomendações -->
+    <section class="recs-section" id="recs-section" style="display: none;" aria-labelledby="recs-title">
+      <div class="recs-header">
+        <h2 class="recs-title" id="recs-title">Recomendações Relacionadas ao Canal</h2>
+        <span class="adult-badge" id="adult-badge" style="display: none;">Conteúdo destinado exclusivamente a adultos</span>
+      </div>
+      <div class="recs-grid" id="recs-grid"></div>
+      <p class="affiliate-disclaimer" id="affiliate-disclaimer">
+        Área de curadoria. Como Associado Amazon, ganho com compras qualificadas.
+      </p>
+    </section>
+
+    <!-- Rodapé Editorial -->
+    <footer class="editorial-footer">
+      <p id="editorial-text">
+        O TuneGrid organiza vídeos públicos em uma experiência de programação linear ao vivo para toda a família, sem algoritmos de recomendação infinita. Os vídeos são reproduzidos diretamente através da YouTube IFrame Player API oficial.
+      </p>
+      <p id="beta-feedback-text">
+        O TuneGrid está em fase <strong>Beta Público</strong>. Encontrou algum vídeo indisponível ou tem sugestão de canal? Envie seu feedback para <a class="inline-link" href="mailto:contact@tunegrid.app">contact@tunegrid.app</a>.
+      </p>
+      <div class="footer-links">
+        <a href="./privacidade.html" id="link-privacy">Política de Privacidade</a>
+        <a href="./termos.html" id="link-terms">Termos de Uso</a>
+        <a href="mailto:contact@tunegrid.app" id="link-contact">Contato</a>
+      </div>
+      <p class="footer-version" id="app-version">TuneGrid v0.9.1-beta</p>
+    </footer>
+  </main>
+
+  <div class="epg-tooltip" id="epg-tooltip" role="tooltip"></div>
+  <svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;">
+    <defs>
+      <linearGradient id="tg-tea-grad" x1="0%" y1="50%" x2="100%" y2="50%">
+        <stop offset="0%" stop-color="#ef4444" />
+        <stop offset="28%" stop-color="#f59e0b" />
+        <stop offset="55%" stop-color="#10b981" />
+        <stop offset="80%" stop-color="#3b82f6" />
+        <stop offset="100%" stop-color="#8b5cf6" />
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <script defer src="./assets/app.js?v=16"></script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6433e84a9ec280b',t:'MTc5NjMwNzk2Mw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6433e84a9ec280b',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
 </html>
