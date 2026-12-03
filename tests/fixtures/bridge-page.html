@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>bridge test</title></head>
+<body>
+<div id="yt-player" style="width:640px;height:360px"></div>
+<script>
+  // Página de teste aberta em file://: usa o yt-bridge.js como o app empacotado usaria.
+  window.TUNEGRID_PLAYER_URL = "http://127.0.0.1:8765/player.html";
+  window.__r = { ready: false, states: [], errors: [] };
+  window.onYouTubeIframeAPIReady = function () {
+    window.player = new YT.Player("yt-player", {
+      width: "100%", height: "100%", videoId: "M7lc1UVf-VE",
+      host: "https://www.youtube.com",
+      playerVars: { autoplay: 1, mute: 1, controls: 0, playsinline: 1 },
+      events: {
+        onReady: function (e) { __r.ready = true; __r.readyTargetOk = e.target === window.player; },
+        onStateChange: function (e) { __r.states.push(e.data); },
+        onError: function (e) { __r.errors.push(e.data); }
+      }
+    });
+    // Comando antes do onReady: deve ser enfileirado e aplicado.
+    __r.stateBeforeReady = player.getPlayerState();
+    __r.timeBeforeReady = player.getCurrentTime();
+    player.loadVideoById({ videoId: "M7lc1UVf-VE", startSeconds: 30 });
+  };
+</script>
+<script src="../../docs/assets/yt-bridge.js"></script>
+</body></html>

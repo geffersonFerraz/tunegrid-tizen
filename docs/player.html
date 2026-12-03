@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>TuneGrid player</title>
+<style>
+  html, body { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  #p { width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<div id="p"></div>
+<script>
+/*
+ * Player do YouTube do app de TV empacotado. O app roda em file:// e o YouTube recusa embeds sem
+ * Referer (erro 153); esta página, servida por https, roda o YT.Player oficial e é comandada pelo
+ * app (assets/yt-bridge.js) por postMessage.
+ *   app -> player: {tg:"init", config} | {tg:"call", method, args}
+ *   player -> app: {tg:"loaded"} | {tg:"ready"} | {tg:"state", state} | {tg:"event", name, data} | {tg:"key", key, keyCode}
+ */
+(function () {
+  'use strict';
+  var host = window.parent;
+  if (host === window) return;
+
+  var ALLOWED = {
+    loadVideoById: 1, cueVideoById: 1, playVideo: 1, pauseVideo: 1, stopVideo: 1, seekTo: 1,
+    mute: 1, unMute: 1, setVolume: 1, loadModule: 1, unloadModule: 1, setOption: 1
+  };
+  var player = null, ready = false, apiReady = false, config = null;
+
+  function send(msg) { host.postMessage(msg, '*'); }
+
+  function snapshot() {
+    if (!player || !ready) return;
+    var s = { options: {} };
+    try { s.playerState = player.getPlayerState(); } catch (e) { s.playerState = -1; }
+    try { s.currentTime = player.getCurrentTime() || 0; } catch (e) { s.currentTime = 0; }
+    try { s.duration = player.getDuration() || 0; } catch (e) { s.duration = 0; }
+    try { s.muted = player.isMuted(); } catch (e) { s.muted = true; }
+    try { var vd = player.getVideoData(); s.videoData = vd ? JSON.parse(JSON.stringify(vd)) : null; } catch (e) { s.videoData = null; }
+    ['captions', 'cc'].forEach(function (mod) {
+      try {
+        var list = player.getOption(mod, 'tracklist');
+        if (list) s.options[mod + ':tracklist'] = JSON.parse(JSON.stringify(list));
+      } catch (e) {}
+    });
+    send({ tg: 'state', state: s });
+  }
+
+  function create() {
+    if (player || !apiReady || !config) return;
+    var vars = config.playerVars || {};
+    vars.enablejsapi = 1;
+    vars.origin = location.origin;
+    var opts = {
+      width: '100%', height: '100%', playerVars: vars,
+      events: {
+        onReady: function () { ready = true; snapshot(); send({ tg: 'ready' }); },
+        onStateChange: function (e) { snapshot(); send({ tg: 'event', name: 'onStateChange', data: e.data }); },
+        onError: function (e) { send({ tg: 'event', name: 'onError', data: e.data }); }
+      }
+    };
+    if (config.videoId) opts.videoId = config.videoId;
+    if (config.host) opts.host = config.host;
+    player = new YT.Player('p', opts);
+    setInterval(snapshot, 250);
+  }
+
+  window.addEventListener('message', function (e) {
+    if (e.source !== host) return;
+    var d = e.data;
+    if (!d || !d.tg) return;
+    if (d.tg === 'init' && !config) { config = d.config || {}; create(); }
+    else if (d.tg === 'call' && player && ALLOWED[d.method] && typeof player[d.method] === 'function') {
+      try { player[d.method].apply(player, d.args || []); } catch (x) {}
+      snapshot();
+    }
+  });
+
+  // Se o foco cair nesta página, as teclas do controle seguem para o app.
+  document.addEventListener('keydown', function (e) {
+    send({ tg: 'key', key: e.key, keyCode: e.keyCode });
+  });
+
+  window.onYouTubeIframeAPIReady = function () { apiReady = true; create(); };
+  var tag = document.createElement('script');
+  tag.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(tag);
+  send({ tg: 'loaded' });
+})();
+</script>
+</body>
+</html>
