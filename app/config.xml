@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://tunegrid-spike.local/app" version="0.0.2" viewmodes="maximized">
+    <tizen:application id="TGSpike001.TuneGridSpike" package="TGSpike001" required_version="3.0"/>
+    <name>TuneGrid Spike</name>
+    <description>Throwaway spike: YouTube IFrame API inside a packaged Tizen app</description>
+    <icon src="icon.png"/>
+    <content src="https://geffersonferraz.github.io/tunegrid-tizen/"/>
+    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+    <tizen:profile name="tv-samsung"/>
+    <access origin="*" subdomains="true"/>
+    <tizen:allow-navigation>*</tizen:allow-navigation>
+    <tizen:content-security-policy>default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; frame-src *; media-src * blob: data:; img-src * data: blob:</tizen:content-security-policy>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable"
+                   background-support="disable" encryption="disable"
+                   install-location="auto" hwkey-event="enable"/>
+</widget>
