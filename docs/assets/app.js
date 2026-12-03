@@ -2678,8 +2678,9 @@
     const code = e.keyCode || e.which || 0;
 
     // Teclas dedicadas de controle remoto Smart TV (CH+/CH-/PlayPause/Mute)
-    if (e.key === "ChannelUp" || code === 427) { e.preventDefault(); nextChannel(); return; }
-    if (e.key === "ChannelDown" || code === 428) { e.preventDefault(); prevChannel(); return; }
+    // CH▼ desce na grade (próximo da lista) e CH▲ sobe, como as setas: a lista cresce para baixo.
+    if (e.key === "ChannelUp" || code === 427) { e.preventDefault(); prevChannel(); return; }
+    if (e.key === "ChannelDown" || code === 428) { e.preventDefault(); nextChannel(); return; }
     if (e.key === "MediaPlayPause" || e.key === "MediaPlay" || e.key === "MediaPause" || code === 179 || code === 415 || code === 19 || code === 10252) {
       e.preventDefault();
       togglePlayPause();

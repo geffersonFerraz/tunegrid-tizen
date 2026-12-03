@@ -82,3 +82,23 @@ test("empacotado: links de volta ao TuneGrid abrem o index.html (pasta dá ERR_A
     b.close(); srv.close(); await sleep(500);
   }
 });
+
+test("empacotado: CH▼ desce na grade e CH▲ sobe", { timeout: 60000 }, async () => {
+  const srv = await serve(join(root, "docs"));
+  const b = await openApp();
+  const chip = "document.getElementById('ch-chip').textContent.match(/CH (\\d+)/)[1]";
+  const rowIndex = `Array.from(document.querySelectorAll('.channel-row-label')).findIndex(r => r.classList.contains('active'))`;
+  const press = (key, code) => b.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: '${key}', keyCode: ${code}, bubbles: true })), true`);
+  try {
+    assert.ok(await b.waitFor(`/CH \\d+/.test(document.getElementById('ch-chip').textContent) && ${rowIndex} >= 0`, 20000));
+    // Começa num canal do meio, para poder subir e descer.
+    await b.evaluate("document.querySelectorAll('.channel-row-label')[5].querySelector('.channel-row-main, button, [role=button]').click(), true");
+    assert.ok(await b.waitFor(`${rowIndex} === 5`, 5000), "começou na linha 5");
+    await press("ChannelDown", 428);
+    assert.ok(await b.waitFor(`${rowIndex} === 6`, 5000), "CH▼ foi para a linha de baixo");
+    await press("ChannelUp", 427);
+    assert.ok(await b.waitFor(`${rowIndex} === 5`, 5000), "CH▲ voltou para a linha de cima");
+  } finally {
+    b.close(); srv.close(); await sleep(500);
+  }
+});
