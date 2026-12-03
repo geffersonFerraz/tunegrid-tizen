@@ -70,13 +70,13 @@
   var btns = [document.getElementById('btn-yt'), document.getElementById('btn-account'), document.getElementById('btn-back')];
   btns[0].onclick = function () { location.href = 'https://www.youtube.com/account'; };
   btns[1].onclick = function () { location.href = 'https://myaccount.google.com/'; };
-  btns[2].onclick = function () { location.href = './'; };
+  btns[2].onclick = function () { location.href = './index.html'; };
   btns[0].focus();
   document.addEventListener('keydown', function (e) {
     var i = btns.indexOf(document.activeElement);
     if (e.keyCode === 37 || e.keyCode === 38) { e.preventDefault(); btns[Math.max(0, i - 1)].focus(); }
     else if (e.keyCode === 39 || e.keyCode === 40) { e.preventDefault(); btns[Math.min(btns.length - 1, i + 1)].focus(); }
-    else if (e.keyCode === 10009 || e.keyCode === 8 || e.key === 'Escape') { e.preventDefault(); location.href = './'; }
+    else if (e.keyCode === 10009 || e.keyCode === 8 || e.key === 'Escape') { e.preventDefault(); location.href = './index.html'; }
   });
 })();
 </script>

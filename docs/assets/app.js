@@ -486,7 +486,7 @@
       document.getElementById("kids-entry-btn").style.display = "none";
       const taglineEl = document.getElementById("brand-tagline");
       if (taglineEl) taglineEl.style.display = "none";
-      document.getElementById("brand-link").setAttribute("href", "./?modo=kids");
+      document.getElementById("brand-link").setAttribute("href", "./index.html?modo=kids");
       document.getElementById("link-privacy").setAttribute("href", "./privacidade.html?modo=kids");
       document.getElementById("link-terms").setAttribute("href", "./termos.html?modo=kids");
     } else {

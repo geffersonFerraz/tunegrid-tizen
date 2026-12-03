@@ -61,3 +61,24 @@ test("empacotado: sem o Pages, usa a grade que vai no pacote", { timeout: 60000 
     b.close(); srv.close(); await sleep(500);
   }
 });
+
+test("empacotado: links de volta ao TuneGrid abrem o index.html (pasta dá ERR_ACCESS_DENIED)", { timeout: 60000 }, async () => {
+  const srv = await serve(join(root, "docs"));
+  const b = await openApp();
+  const base = "file://" + join(root, "build", "wgt") + "/";
+  try {
+    await b.navigate(base + "tv-check.html");
+    assert.ok(await b.waitFor("!!document.getElementById('btn-back')", 10000));
+    await b.evaluate("document.getElementById('btn-back').click(), true");
+    assert.ok(await b.waitFor("location.pathname.endsWith('/index.html') && !!document.getElementById('tv-frame')", 10000), "Voltar ao TuneGrid abre o index.html");
+
+    for (const page of ["privacidade.html", "termos.html"]) {
+      await b.navigate(base + page);
+      assert.ok(await b.waitFor("document.readyState === 'complete'", 10000));
+      const hrefs = await b.evaluate("Array.from(document.querySelectorAll('a.brand, a.back')).map(a => a.getAttribute('href'))");
+      assert.ok(hrefs.length > 0 && hrefs.every((h) => h.startsWith("./index.html")), page + ": " + hrefs.join(", "));
+    }
+  } finally {
+    b.close(); srv.close(); await sleep(500);
+  }
+});

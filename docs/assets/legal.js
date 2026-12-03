@@ -47,8 +47,8 @@
     try { sessionKids = sessionStorage.getItem("tunegrid_kids_lock") === "1"; } catch (e) {}
     if (urlKids || sessionKids) {
       try { sessionStorage.setItem("tunegrid_kids_lock", "1"); } catch (e) {}
-      document.querySelectorAll('a[href="./"]').forEach(function (a) {
-        a.setAttribute("href", "./?modo=kids");
+      document.querySelectorAll('a[href="./index.html"]').forEach(function (a) {
+        a.setAttribute("href", "./index.html?modo=kids");
       });
       document.querySelectorAll('a[href="' + SIBLING_LINK + '"]').forEach(function (a) {
         a.setAttribute("href", SIBLING_LINK + "?modo=kids");
