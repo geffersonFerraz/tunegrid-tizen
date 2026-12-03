@@ -2,6 +2,11 @@
   "use strict";
 
   const APP_VERSION = "v0.9.1-beta";
+  // App de TV empacotado (.wgt): a página roda em file://. O player do YouTube vem do GitHub Pages
+  // (assets/yt-bridge.js + player.html) e a grade também, com a cópia do pacote como reserva.
+  const IS_PACKAGED = window.location.protocol === "file:";
+  const PAGES_BASE = window.TUNEGRID_PAGES_BASE || "https://geffersonferraz.github.io/tunegrid-tizen/";
+  const GRADE_URLS = IS_PACKAGED ? [PAGES_BASE + "grade.json", "./grade.json"] : ["./grade.json"];
 
   const SVG_ICONS = {
     sun: '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><line x1="4.93" y1="19.07" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.07" y2="4.93"/></svg>',
@@ -2479,6 +2484,25 @@
     });
   }
 
+  // Se o foco entrar no iframe do player, as teclas do controle iriam para ele: devolve ao app.
+  let lastAppFocus = null;
+  function restoreFocusFromPlayer() {
+    if (!isTvMode && !IS_PACKAGED) return;
+    setTimeout(() => {
+      const active = document.activeElement;
+      if (!active || active.tagName !== "IFRAME") return;
+      active.blur();
+      window.focus();
+      if (lastAppFocus && document.contains(lastAppFocus) && lastAppFocus.offsetParent !== null) lastAppFocus.focus();
+    }, 0);
+  }
+  document.addEventListener("focusin", (e) => {
+    if (!e.target) return;
+    if (e.target.tagName === "IFRAME") restoreFocusFromPlayer();
+    else lastAppFocus = e.target;
+  });
+  window.addEventListener("blur", restoreFocusFromPlayer);
+
   let channelDigits = "";
   let channelDigitsTimer = null;
 
@@ -2772,6 +2796,29 @@
 
   window.onYouTubeIframeAPIReady = onYouTubeIframeAPIReady;
 
+  // XHR em vez de fetch: em file:// (app empacotado) o fetch não lê arquivos locais.
+  function getJson(url) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("GET", url);
+      xhr.onload = () => {
+        const okStatus = (xhr.status >= 200 && xhr.status < 300) || (xhr.status === 0 && url.indexOf("http") !== 0);
+        if (!okStatus) { reject(new Error("HTTP " + xhr.status)); return; }
+        try { resolve(JSON.parse(xhr.responseText)); } catch (e) { reject(e); }
+      };
+      xhr.onerror = () => reject(new Error("rede"));
+      xhr.send();
+    });
+  }
+
+  async function loadGradeJson() {
+    let lastError = null;
+    for (const url of GRADE_URLS) {
+      try { return await getJson(url); } catch (e) { lastError = e; }
+    }
+    throw lastError || new Error("grade indisponível");
+  }
+
   async function loadGradeData() {
     if (isLoadingGrade || gradeData) return;
     isLoadingGrade = true;
@@ -2802,9 +2849,7 @@
     if (nowTitle) nowTitle.textContent = t.loading;
 
     try {
-      const res = await fetch("./grade.json");
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      gradeData = await res.json();
+      gradeData = await loadGradeJson();
       pruneStaleFavorites();
       renderCategoryFilters();
       const initialList = getFilteredChannels();
@@ -2863,7 +2908,7 @@
     initAnalytics();
 
     const tag = document.createElement("script");
-    tag.src = "https://www.youtube.com/iframe_api";
+    tag.src = IS_PACKAGED ? "./assets/yt-bridge.js" : "https://www.youtube.com/iframe_api";
     document.head.appendChild(tag);
 
     await loadGradeData();

@@ -44,6 +44,7 @@ export async function launch({ port = 9477 } = {}) {
   const close = () => { try { ws.close(); } catch {} chrome.kill(); setTimeout(() => rmSync(profile, { recursive: true, force: true }), 1500); };
   await send("Page.enable");
   await send("Network.enable");
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
   return { send, evaluate, waitFor, close, navigate: (url) => send("Page.navigate", { url }) };
 }
 
