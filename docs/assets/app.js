@@ -90,6 +90,7 @@
       tvLoginNote: "Sem propagandas só para contas com YouTube Premium.",
       tvLoginContinue: "Continuar",
       tvLoginCancel: "Cancelar",
+      tvLoginCheck: "Verificar login",
       tvNoChannel: (n) => `Canal ${n} não encontrado`,
       tvRemoteHint: "CH ▲▼ canal · ⏯ pausar · 0–9 sintonizar · 🔴 ao vivo · 🟢 favoritar · 🟡 aleatório · 🔵 legendas",
       fullscreenAria: "Alternar tela cheia",
@@ -215,6 +216,7 @@
       tvLoginNote: "Ad-free only for accounts with YouTube Premium.",
       tvLoginContinue: "Continue",
       tvLoginCancel: "Cancel",
+      tvLoginCheck: "Check sign-in",
       tvNoChannel: (n) => `Channel ${n} not found`,
       tvRemoteHint: "CH ▲▼ channel · ⏯ pause · 0–9 tune · 🔴 live · 🟢 favorite · 🟡 random · 🔵 captions",
       fullscreenAria: "Toggle fullscreen",
@@ -2550,7 +2552,13 @@
     cancel.className = "pill-btn";
     cancel.textContent = t.tvLoginCancel;
     cancel.addEventListener("click", closeYoutubeLoginHelp);
+    const check = document.createElement("button");
+    check.type = "button";
+    check.className = "pill-btn";
+    check.textContent = t.tvLoginCheck;
+    check.addEventListener("click", () => { window.location.href = "./tv-check.html"; });
     actions.appendChild(go);
+    actions.appendChild(check);
     actions.appendChild(cancel);
     box.appendChild(title);
     box.appendChild(steps);

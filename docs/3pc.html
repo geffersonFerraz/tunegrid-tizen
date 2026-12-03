@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>3pc</title></head><body>
+<script>
+/* Servida por outro site (raw.githack.com) dentro de um iframe da tv-check.html:
+   testa se este navegador aceita e guarda cookies de terceiros. */
+(function () {
+  var r = { cookieEnabled: navigator.cookieEnabled };
+  r.hadBefore = /(?:^|; )tg3pc=/.test(document.cookie);
+  try { document.cookie = 'tg3pc=' + Date.now() + '; Max-Age=2592000; Path=/; SameSite=None; Secure'; } catch (e) { r.error = String(e); }
+  r.setNow = /(?:^|; )tg3pc=/.test(document.cookie);
+  function done() { parent.postMessage({ tg3pc: r }, '*'); }
+  if (document.hasStorageAccess) {
+    document.hasStorageAccess().then(function (v) { r.storageAccess = v; done(); }, function () { done(); });
+  } else { done(); }
+})();
+</script>
+</body></html>

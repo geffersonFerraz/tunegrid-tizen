@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>TuneGrid — Verificar login</title>
+<style>
+  html, body { margin: 0; background: #111; color: #f5f5f7; font: 26px/1.45 sans-serif; }
+  main { max-width: 1500px; margin: 0 auto; padding: 60px 80px; }
+  h1 { font-size: 40px; margin: 0 0 30px; }
+  ul { list-style: none; padding: 0; margin: 0 0 40px; }
+  li { padding: 14px 0; border-bottom: 1px solid #333; }
+  .ok { color: #6ee7a0; } .bad { color: #ff7a70; } .wait { color: #ffcf66; }
+  small { display: block; color: #a1a1a6; font-size: 20px; }
+  button { font: inherit; font-size: 24px; padding: 14px 30px; margin-right: 18px; border-radius: 40px;
+    border: 2px solid #555; background: #222; color: #fff; }
+  button:focus { outline: 4px solid #0a84ff; outline-offset: 3px; background: #0a84ff; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Verificar login do YouTube</h1>
+  <ul>
+    <li id="r-first">Este app guarda cookies quando é fechado? <b class="wait">testando…</b></li>
+    <li id="r-third">Cookies de terceiros (é como o player do YouTube enxerga o login): <b class="wait">testando…</b></li>
+    <li id="r-third-old">Cookie de terceiros de uma abertura anterior sobreviveu? <b class="wait">testando…</b></li>
+  </ul>
+  <p><small>Rode esta tela, feche o app, abra de novo e rode outra vez: os itens "abertura anterior" só ficam conclusivos na segunda vez.</small></p>
+  <div>
+    <button id="btn-account" type="button">Abrir minha conta Google</button>
+    <button id="btn-back" type="button">Voltar ao TuneGrid</button>
+  </div>
+  <p><small id="ua"></small></p>
+</main>
+<script>
+(function () {
+  'use strict';
+  function set(id, text, cls) {
+    var b = document.querySelector('#' + id + ' b');
+    b.textContent = text; b.className = cls;
+  }
+  document.getElementById('ua').textContent = navigator.userAgent;
+
+  // 1) Cookie do próprio site (primeira parte), com validade de 30 dias.
+  var had = /(?:^|; )tgfirst=/.test(document.cookie);
+  document.cookie = 'tgfirst=' + Date.now() + '; Max-Age=2592000; Path=/; SameSite=Lax; Secure';
+  set('r-first', had ? 'sim (já existia de uma abertura anterior)' :
+    'primeira vez aqui, ou não guarda: feche, abra e rode de novo', had ? 'ok' : 'wait');
+
+  // 2) Cookie de terceiros: iframe de outro site (raw.githack.com serve este mesmo repositório).
+  var timer = setTimeout(function () {
+    set('r-third', 'sem resposta do teste (rede?)', 'bad');
+    set('r-third-old', '—', 'wait');
+  }, 15000);
+  window.addEventListener('message', function (e) {
+    if (!e.data || !e.data.tg3pc) return;
+    clearTimeout(timer);
+    var r = e.data.tg3pc;
+    set('r-third', r.setNow ? 'aceitos' : 'BLOQUEADOS', r.setNow ? 'ok' : 'bad');
+    set('r-third-old', r.hadBefore ? 'sim' : (r.setNow ? 'ainda não (rode de novo depois de reabrir o app)' : 'não'),
+      r.hadBefore ? 'ok' : (r.setNow ? 'wait' : 'bad'));
+  });
+  var f = document.createElement('iframe');
+  f.style.display = 'none';
+  f.src = 'https://raw.githack.com/geffersonFerraz/tunegrid-tizen/main/docs/3pc.html';
+  document.body.appendChild(f);
+
+  // Botões e controle remoto (◀ ▶ movem o foco, OK aciona, Voltar volta ao TuneGrid).
+  var btns = [document.getElementById('btn-account'), document.getElementById('btn-back')];
+  btns[0].onclick = function () { location.href = 'https://myaccount.google.com/'; };
+  btns[1].onclick = function () { location.href = './'; };
+  btns[0].focus();
+  document.addEventListener('keydown', function (e) {
+    var i = btns.indexOf(document.activeElement);
+    if (e.keyCode === 37 || e.keyCode === 38) { e.preventDefault(); btns[Math.max(0, i - 1)].focus(); }
+    else if (e.keyCode === 39 || e.keyCode === 40) { e.preventDefault(); btns[Math.min(btns.length - 1, i + 1)].focus(); }
+    else if (e.keyCode === 10009 || e.keyCode === 8 || e.key === 'Escape') { e.preventDefault(); location.href = './'; }
+  });
+})();
+</script>
+</body>
+</html>
