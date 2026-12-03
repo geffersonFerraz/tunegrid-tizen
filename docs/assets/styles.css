@@ -2181,3 +2181,32 @@ body.is-tv-mode input:focus {
     display: none;
   }
 }
+
+/* ---- App de TV (Tizen): ações que têm tecla no controle saem da tela ---- */
+.tv-only { display: none; }
+body.is-tv-mode .tv-only { display: inline-flex; }
+
+body.is-tv-mode #volume-row,          /* volume da própria TV */
+body.is-tv-mode #btn-prev-ch,         /* CH ▼ */
+body.is-tv-mode #btn-next-ch,         /* CH ▲ */
+body.is-tv-mode .zap-divider,
+body.is-tv-mode #share-ch-btn,        /* compartilhar não faz sentido na TV */
+body.is-tv-mode #report-ch-link,      /* mailto: */
+body.is-tv-mode #parental-copy-btn {
+  display: none;
+}
+
+body.is-tv-mode .kbd-hint {
+  white-space: normal;
+  font-size: 13px;
+  text-align: right;
+  opacity: 1;
+}
+
+/* Tela cheia na TV: "body.is-tv-mode .tv-frame" (coluna lateral de 392px) vencia a regra de
+   tela cheia por especificidade e deixava um vão à direita. */
+body.is-tv-mode .tv-frame:fullscreen,
+body.is-tv-mode .tv-frame:-webkit-full-screen,
+body.is-tv-mode .tv-frame.is-fullscreen {
+  grid-template-columns: 1fr;
+}

@@ -81,6 +81,10 @@
       captionsDisabledToast: "Legendas desativadas",
       fullscreen: "Tela Cheia",
       exitFullscreen: "Sair",
+      tvLogin: "Entrar no YouTube",
+      tvLoginConfirm: "Depois de entrar, feche e abra o TuneGrid de novo. Aperte OK outra vez para continuar.",
+      tvNoChannel: (n) => `Canal ${n} não encontrado`,
+      tvRemoteHint: "CH ▲▼ canal · ⏯ pausar · 0–9 sintonizar · 🔴 ao vivo · 🟢 favoritar · 🟡 aleatório · 🔵 legendas",
       fullscreenAria: "Alternar tela cheia",
       langSwitchAria: "Idioma da interface",
       catFiltersAria: "Filtrar por categoria",
@@ -195,6 +199,10 @@
       captionsDisabledToast: "Captions off",
       fullscreen: "Fullscreen",
       exitFullscreen: "Exit",
+      tvLogin: "Sign in to YouTube",
+      tvLoginConfirm: "After signing in, close and reopen TuneGrid. Press OK again to continue.",
+      tvNoChannel: (n) => `Channel ${n} not found`,
+      tvRemoteHint: "CH ▲▼ channel · ⏯ pause · 0–9 tune · 🔴 live · 🟢 favorite · 🟡 random · 🔵 captions",
       fullscreenAria: "Toggle fullscreen",
       langSwitchAria: "Interface language",
       catFiltersAria: "Filter by category",
@@ -432,6 +440,7 @@
   function initPreferences() {
     const params = new URLSearchParams(window.location.search);
     isTvMode = detectTvMode(params);
+    if (isTvMode) registerTvKeys();
     document.body.classList.toggle("is-tv-mode", isTvMode);
     const urlKids = params.get("modo") === "kids" || params.get("mode") === "kids";
     let sessionKids = false;
@@ -547,6 +556,12 @@
     document.getElementById("day-sun").textContent = t.daySun;
     document.getElementById("volume-slider").setAttribute("aria-label", t.volumeAria);
     document.getElementById("report-ch-label").textContent = t.reportProblem;
+    const ytLoginLabel = document.getElementById("yt-login-label");
+    if (ytLoginLabel) ytLoginLabel.textContent = t.tvLogin;
+    if (isTvMode) {
+      const hint = document.getElementById("kbd-hint");
+      if (hint) hint.textContent = t.tvRemoteHint;
+    }
 
     setButtonTitleAria("btn-prev-ch", t.prevChannel);
     setButtonTitleAria("btn-random-ch", t.randomChannel);
@@ -2436,6 +2451,65 @@
   document.addEventListener("fullscreenchange", updateFullscreenUI);
   document.addEventListener("webkitfullscreenchange", updateFullscreenUI);
 
+  // ---- App de TV (Tizen) ----
+  // Sem registro, a TV não entrega ao app as teclas de mídia, coloridas e numéricas.
+  function registerTvKeys() {
+    if (!window.tizen || !window.tizen.tvinputdevice) return;
+    const keys = ["ChannelUp", "ChannelDown", "MediaPlayPause", "MediaPlay", "MediaPause",
+      "ColorF0Red", "ColorF1Green", "ColorF2Yellow", "ColorF3Blue", "Caption",
+      "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
+    keys.forEach((k) => {
+      try { window.tizen.tvinputdevice.registerKey(k); } catch (e) {}
+    });
+  }
+
+  let channelDigits = "";
+  let channelDigitsTimer = null;
+
+  function channelsForDigits() {
+    if (isKidsLocked) return getFilteredChannels();
+    return (gradeData && Array.isArray(gradeData.canais)) ? gradeData.canais : [];
+  }
+
+  function typeChannelDigit(digit) {
+    const pool = channelsForDigits();
+    const maxLen = pool.reduce((n, c) => Math.max(n, String(c.numero).length), 1);
+    channelDigits = (channelDigits + digit).slice(-maxLen);
+    clearTimeout(channelDigitsTimer);
+    showSyncToast(`CH ${channelDigits}`);
+    const exact = pool.some((c) => String(c.numero) === channelDigits);
+    const longer = pool.some((c) => String(c.numero).length > channelDigits.length && String(c.numero).startsWith(channelDigits));
+    if (exact && !longer) { commitChannelDigits(); return; }
+    channelDigitsTimer = setTimeout(commitChannelDigits, 1500);
+  }
+
+  function commitChannelDigits() {
+    clearTimeout(channelDigitsTimer);
+    const typed = channelDigits;
+    channelDigits = "";
+    if (!typed) return;
+    const ch = channelsForDigits().find((c) => String(c.numero) === typed);
+    if (ch) {
+      selectChannel(ch.numero);
+      scrollActiveChannelIntoView();
+    } else {
+      showSyncToast(I18N[currentLang].tvNoChannel(typed));
+    }
+  }
+
+  // Experimental: o player embutido só some com as propagandas para quem tem YouTube Premium
+  // e está logado no mesmo navegador (cookies do app). Depois do login, o app precisa ser reaberto.
+  let ytLoginArmedUntil = 0;
+  function startYoutubeLogin() {
+    if (Date.now() > ytLoginArmedUntil) {
+      ytLoginArmedUntil = Date.now() + 6000;
+      showSyncToast(I18N[currentLang].tvLoginConfirm);
+      return;
+    }
+    window.location.href = "https://accounts.google.com/ServiceLogin?service=youtube&continue=" +
+      encodeURIComponent("https://www.youtube.com/");
+  }
+
   function moveTvFocus(direction) {
     const candidates = Array.from(document.querySelectorAll("button, a[href], input")).filter((el) => {
       if (el.disabled || el.getAttribute("aria-hidden") === "true" || el.tabIndex < 0) return false;
@@ -2513,12 +2587,22 @@
     // Teclas dedicadas de controle remoto Smart TV (CH+/CH-/PlayPause/Mute)
     if (e.key === "ChannelUp" || code === 427) { e.preventDefault(); nextChannel(); return; }
     if (e.key === "ChannelDown" || code === 428) { e.preventDefault(); prevChannel(); return; }
-    if (e.key === "MediaPlayPause" || e.key === "MediaPlay" || e.key === "MediaPause" || code === 179 || code === 415 || code === 19) {
+    if (e.key === "MediaPlayPause" || e.key === "MediaPlay" || e.key === "MediaPause" || code === 179 || code === 415 || code === 19 || code === 10252) {
       e.preventDefault();
       togglePlayPause();
       return;
     }
     if (e.key === "AudioVolumeMute") { e.preventDefault(); toggleMute(); return; }
+
+    // Controle remoto da TV: teclas coloridas, legenda e números (canal pelo número)
+    if (isTvMode) {
+      if (code === 403) { e.preventDefault(); voltarAoVivo(); return; }
+      if (code === 404) { e.preventDefault(); toggleFavorite(activeChannelNumero); return; }
+      if (code === 405) { e.preventDefault(); randomChannel(); return; }
+      if (code === 406 || code === 10221) { e.preventDefault(); toggleCaptions(); return; }
+      const digit = code >= 48 && code <= 57 ? code - 48 : (code >= 96 && code <= 105 ? code - 96 : -1);
+      if (digit >= 0) { e.preventDefault(); typeChannelDigit(digit); return; }
+    }
 
     if (isTvMode) {
       if (e.key === "ArrowUp") { e.preventDefault(); moveTvFocus("up"); return; }
@@ -2573,6 +2657,7 @@
     on("live-badge", "click", voltarAoVivo);
     on("fav-ch-btn", "click", () => toggleFavorite(activeChannelNumero));
     on("share-ch-btn", "click", () => shareCurrentChannel(false));
+    on("yt-login-btn", "click", startYoutubeLogin);
 
     on("mute-btn", "click", toggleMute);
     on("cc-btn", "click", toggleCaptions);
