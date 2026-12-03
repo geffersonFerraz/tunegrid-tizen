@@ -24,9 +24,11 @@
     <li id="r-third">Cookies de terceiros (é como o player do YouTube enxerga o login): <b class="wait">testando…</b></li>
     <li id="r-third-old">Cookie de terceiros de uma abertura anterior sobreviveu? <b class="wait">testando…</b></li>
   </ul>
-  <p><small>Rode esta tela, feche o app, abra de novo e rode outra vez: os itens "abertura anterior" só ficam conclusivos na segunda vez.</small></p>
+  <p><small>Rode esta tela, feche o app, abra de novo e rode outra vez: os itens "abertura anterior" só ficam conclusivos na segunda vez.<br>
+  "Abrir conta do YouTube" mostra se o login no YouTube ficou guardado: se pedir login, ele se perdeu. Depois feche e abra o app para voltar.</small></p>
   <div>
-    <button id="btn-account" type="button">Abrir minha conta Google</button>
+    <button id="btn-yt" type="button">Abrir conta do YouTube</button>
+    <button id="btn-account" type="button">Abrir conta Google</button>
     <button id="btn-back" type="button">Voltar ao TuneGrid</button>
   </div>
   <p><small id="ua"></small></p>
@@ -46,7 +48,7 @@
   set('r-first', had ? 'sim (já existia de uma abertura anterior)' :
     'primeira vez aqui, ou não guarda: feche, abra e rode de novo', had ? 'ok' : 'wait');
 
-  // 2) Cookie de terceiros: iframe de outro site (raw.githack.com serve este mesmo repositório).
+  // 2) Cookie de terceiros: iframe de outro site (htmlpreview.github.io é outro site e roda o 3pc.html deste repositório).
   var timer = setTimeout(function () {
     set('r-third', 'sem resposta do teste (rede?)', 'bad');
     set('r-third-old', '—', 'wait');
@@ -61,13 +63,14 @@
   });
   var f = document.createElement('iframe');
   f.style.display = 'none';
-  f.src = 'https://raw.githack.com/geffersonFerraz/tunegrid-tizen/main/docs/3pc.html';
+  f.src = 'https://htmlpreview.github.io/?https://github.com/geffersonFerraz/tunegrid-tizen/blob/main/docs/3pc.html';
   document.body.appendChild(f);
 
   // Botões e controle remoto (◀ ▶ movem o foco, OK aciona, Voltar volta ao TuneGrid).
-  var btns = [document.getElementById('btn-account'), document.getElementById('btn-back')];
-  btns[0].onclick = function () { location.href = 'https://myaccount.google.com/'; };
-  btns[1].onclick = function () { location.href = './'; };
+  var btns = [document.getElementById('btn-yt'), document.getElementById('btn-account'), document.getElementById('btn-back')];
+  btns[0].onclick = function () { location.href = 'https://www.youtube.com/account'; };
+  btns[1].onclick = function () { location.href = 'https://myaccount.google.com/'; };
+  btns[2].onclick = function () { location.href = './'; };
   btns[0].focus();
   document.addEventListener('keydown', function (e) {
     var i = btns.indexOf(document.activeElement);
