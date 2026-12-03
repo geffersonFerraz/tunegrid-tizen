@@ -82,7 +82,14 @@
       fullscreen: "Tela Cheia",
       exitFullscreen: "Sair",
       tvLogin: "Entrar no YouTube",
-      tvLoginConfirm: "Depois de entrar, feche e abra o TuneGrid de novo. Aperte OK outra vez para continuar.",
+      tvLoginSteps: [
+        "No celular, abra o app SmartThings e conecte-se a esta TV.",
+        "Na tela do Google, selecione um campo de texto com o controle: o celular mostra um teclado para você digitar (ou colar a senha).",
+        "Depois de entrar, feche e abra o TuneGrid de novo.",
+      ],
+      tvLoginNote: "Sem propagandas só para contas com YouTube Premium.",
+      tvLoginContinue: "Continuar",
+      tvLoginCancel: "Cancelar",
       tvNoChannel: (n) => `Canal ${n} não encontrado`,
       tvRemoteHint: "CH ▲▼ canal · ⏯ pausar · 0–9 sintonizar · 🔴 ao vivo · 🟢 favoritar · 🟡 aleatório · 🔵 legendas",
       fullscreenAria: "Alternar tela cheia",
@@ -200,7 +207,14 @@
       fullscreen: "Fullscreen",
       exitFullscreen: "Exit",
       tvLogin: "Sign in to YouTube",
-      tvLoginConfirm: "After signing in, close and reopen TuneGrid. Press OK again to continue.",
+      tvLoginSteps: [
+        "On your phone, open the SmartThings app and connect it to this TV.",
+        "On the Google page, select a text field with the remote: your phone shows a keyboard to type (or paste your password).",
+        "After signing in, close and reopen TuneGrid.",
+      ],
+      tvLoginNote: "Ad-free only for accounts with YouTube Premium.",
+      tvLoginContinue: "Continue",
+      tvLoginCancel: "Cancel",
       tvNoChannel: (n) => `Channel ${n} not found`,
       tvRemoteHint: "CH ▲▼ channel · ⏯ pause · 0–9 tune · 🔴 live · 🟢 favorite · 🟡 random · 🔵 captions",
       fullscreenAria: "Toggle fullscreen",
@@ -2499,19 +2513,66 @@
 
   // Experimental: o player embutido só some com as propagandas para quem tem YouTube Premium
   // e está logado no mesmo navegador (cookies do app). Depois do login, o app precisa ser reaberto.
-  let ytLoginArmedUntil = 0;
+  // Antes de ir ao Google, uma janela explica como digitar pelo celular (teclado do SmartThings).
   function startYoutubeLogin() {
-    if (Date.now() > ytLoginArmedUntil) {
-      ytLoginArmedUntil = Date.now() + 6000;
-      showSyncToast(I18N[currentLang].tvLoginConfirm);
-      return;
-    }
-    window.location.href = "https://accounts.google.com/ServiceLogin?service=youtube&continue=" +
-      encodeURIComponent("https://www.youtube.com/");
+    const t = I18N[currentLang];
+    closeYoutubeLoginHelp();
+    const dialog = document.createElement("div");
+    dialog.id = "yt-login-help";
+    dialog.className = "tv-dialog";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    const box = document.createElement("div");
+    box.className = "tv-dialog-box";
+    const title = document.createElement("h2");
+    title.textContent = t.tvLogin;
+    const steps = document.createElement("ol");
+    t.tvLoginSteps.forEach((text) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      steps.appendChild(li);
+    });
+    const note = document.createElement("p");
+    note.className = "tv-dialog-note";
+    note.textContent = t.tvLoginNote;
+    const actions = document.createElement("div");
+    actions.className = "tv-dialog-actions";
+    const go = document.createElement("button");
+    go.type = "button";
+    go.className = "pill-btn";
+    go.textContent = t.tvLoginContinue;
+    go.addEventListener("click", () => {
+      window.location.href = "https://accounts.google.com/ServiceLogin?service=youtube&continue=" +
+        encodeURIComponent("https://www.youtube.com/");
+    });
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.className = "pill-btn";
+    cancel.textContent = t.tvLoginCancel;
+    cancel.addEventListener("click", closeYoutubeLoginHelp);
+    actions.appendChild(go);
+    actions.appendChild(cancel);
+    box.appendChild(title);
+    box.appendChild(steps);
+    box.appendChild(note);
+    box.appendChild(actions);
+    dialog.appendChild(box);
+    document.body.appendChild(dialog);
+    go.focus();
+  }
+
+  function closeYoutubeLoginHelp() {
+    const dialog = document.getElementById("yt-login-help");
+    if (!dialog) return false;
+    dialog.remove();
+    const btn = document.getElementById("yt-login-btn");
+    if (btn) btn.focus();
+    return true;
   }
 
   function moveTvFocus(direction) {
-    const candidates = Array.from(document.querySelectorAll("button, a[href], input")).filter((el) => {
+    const focusScope = document.getElementById("yt-login-help") || document;
+    const candidates = Array.from(focusScope.querySelectorAll("button, a[href], input")).filter((el) => {
       if (el.disabled || el.getAttribute("aria-hidden") === "true" || el.tabIndex < 0) return false;
       if (el.offsetParent === null) return false;
       const r = el.getBoundingClientRect();
@@ -2610,6 +2671,7 @@
       if (e.key === "ArrowLeft") { e.preventDefault(); moveTvFocus("left"); return; }
       if (e.key === "ArrowRight") { e.preventDefault(); moveTvFocus("right"); return; }
       if (e.key === "Escape" || e.key === "Backspace" || e.key === "GoBack" || e.key === "BrowserBack" || code === 461 || code === 10009) {
+        if (closeYoutubeLoginHelp()) { e.preventDefault(); return; }
         const frame = document.getElementById("tv-frame");
         if (document.fullscreenElement || document.webkitFullscreenElement || (frame && frame.classList.contains("is-fullscreen"))) {
           e.preventDefault();
